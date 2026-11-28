@@ -3186,3 +3186,389 @@ input:focus, textarea:focus, select:focus {
   background: rgba(99, 102, 241, 0.25);
   color: inherit;
 }
+
+/* Dark purple and lavender theme */
+.mode-dark {
+  --ink: #C9C2E3;
+  --muted: #C9C2E3;
+  --line: #3A3A52;
+  --purple: #8B7CC7;
+  --purple-dark: #5A3B8C;
+  --surface: #2A1E4D;
+  --border: #3A3A52;
+  --surface-soft: #3A3A52;
+  --surface-muted: #3A3A52;
+  --text: #C9C2E3;
+  --text-muted: #C9C2E3;
+  --primary: #8B7CC7;
+  --shadow: 0 12px 35px rgba(4, 2, 15, 0.28);
+  color: #C9C2E3;
+  color-scheme: dark;
+}
+
+.app-shell.mode-dark,
+.login-theme.mode-dark,
+.mode-dark .main-area,
+.mode-dark .content-area,
+.mode-dark .login-page {
+  background-color: #0E0B1D;
+  color: #C9C2E3;
+}
+
+.mode-dark .sidebar,
+.mode-dark .topbar {
+  background-color: rgba(14, 11, 29, 0.94);
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .topbar {
+  backdrop-filter: blur(16px);
+}
+
+.mode-dark :is(.sidebar-tip, .section-card, .chapter-card, .stat-card, .question-card, .random-setup-card, .result-card, .progress-card, .status-panel, .status-list, .progress-exams > article, .question-stat-panel, .settings-card, .table-wrap, .exam-stat-card, .account-choice-card, .login-form-card, .modal-card, .tip-banner, .exam-progress-card, .wrong-row, .status-row, .search-box, .quiz-summary, .past-paper-card, .past-paper-archive-card, .student-category-card, .student-subject-option, .student-chapter-option, .student-attempt-card, .question-report-detail, .question-report-list-item, .classification-toolbar, .bulk-classification-row, .import-source-card, .import-preview-section, .import-record, .saved-keys-table-card, .cbt-card, .cbt-palette-sidebar, .cbt-palette-legend, .cbt-submit-modal, .cbt-kpi-card, .cbt-section-table-card, .cbt-review-card, .pdf-snipper-modal, .empty-state-modern) {
+  background-color: #2A1E4D;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+  box-shadow: 0 8px 26px rgba(4, 2, 15, 0.2);
+}
+
+.mode-dark :is(.sidebar-tip, .tip-banner, .classification-toolbar, .bulk-classification-row, .import-source-card, .import-preview-section, .import-record, .cbt-card, .cbt-palette-sidebar, .cbt-palette-legend, .cbt-submit-modal, .cbt-kpi-card, .cbt-section-table-card, .cbt-review-card, .pdf-snipper-modal, .empty-state-modern) {
+  background-color: #2A1E4D;
+}
+
+.mode-dark .sidebar-tip,
+.mode-dark .tip-banner,
+.mode-dark .hero {
+  background: linear-gradient(125deg, #2A1E4D, #3A3A52 88%);
+  border-color: #3A3A52;
+}
+
+.mode-dark .hero,
+.mode-dark .hero-blue,
+.mode-dark .hero-green,
+.mode-dark .hero-orange {
+  background: linear-gradient(115deg, #5A3B8C, #2A1E4D 86%);
+  border: 1px solid rgba(139, 124, 199, 0.36);
+  box-shadow: 0 16px 38px rgba(4, 2, 15, 0.3);
+}
+
+.mode-dark .hero h1,
+.mode-dark .hero p,
+.mode-dark .hero .eyebrow {
+  color: #C9C2E3;
+}
+
+.mode-dark :is(.brand b, .breadcrumb b, .section-card h3, .chapter-card h3, .question-card h2, .stat-card b, .page-title h1, .random-intro h1, .result-hero h1, .exam-stat-values b, .exam-stat-card > div:nth-child(2) > b, .setup-header h2, .section-heading h2, .status-row b, .question-cell, .settings-card h2, .visibility-list b, .account-choice > h1, .login-form-card > h1, .account-choice-title, .student-category-name, .student-attempt-card h3, .student-attempt-question > p, .question-report-list-item > b, .question-report-detail h2, .classification-toolbar b, .bulk-classification-question b, .import-source-heading h2, .import-preview-header h2, .import-record-top > b, .cbt-q-num, .cbt-kpi-card strong) {
+  color: #C9C2E3;
+}
+
+.mode-dark :is(.brand small, .side-label, .exam-switcher > span, .user-info small, .breadcrumb, .exam-stat-card small, .exam-stat-values span, .section-card p, .chapter-card > p, .page-title p, .section-heading p, .account-choice > p, .login-form-card > p, .settings-card > p, .student-category-description, .form-hint, .back-link, .table-empty, .tip-banner p, .stat-card span, .stat-card small, .question-number, .quiz-topline > span, .quiz-footnote, .random-intro p, .status-row small, .student-attempt-card p, .student-attempt-score small, .student-attempt-question > small, .student-attempt-answer, .student-attempt-explanation, .classification-toolbar p, .classification-fields small, .bulk-classification-question span, .cbt-review-header p, .cbt-submit-desc, .cbt-palette-heading, .cbt-legend-item, .cbt-subinfo, .cbt-candidate-label, .cbt-section-label, .cbt-q-marks, .cbt-kpi-card span) {
+  color: #C9C2E3;
+}
+
+.mode-dark .nav-link,
+.mode-dark .exam-switcher > button,
+.mode-dark .text-button,
+.mode-dark .back-link {
+  color: #C9C2E3;
+}
+
+.mode-dark .nav-link:hover,
+.mode-dark .user-box > button:hover,
+.mode-dark .text-button:hover {
+  background: rgba(139, 124, 199, 0.14);
+  color: #C9C2E3;
+}
+
+.mode-dark .nav-active,
+.mode-dark .admin-tabs button.admin-tab-active,
+.mode-dark .settings-tab-btn.tab-active,
+.mode-dark .student-auth-tabs button.active,
+.mode-dark .import-mode-tabs .import-mode-active {
+  background: rgba(139, 124, 199, 0.18);
+  border-color: #8B7CC7;
+  color: #C9C2E3;
+  box-shadow: inset 0 0 18px rgba(139, 124, 199, 0.1);
+}
+
+.mode-dark .button-primary,
+.mode-dark .cbt-logo-badge {
+  background: #5A3B8C;
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(90, 59, 140, 0.3);
+}
+
+.mode-dark .button-primary:hover:not(:disabled) {
+  background: #5A3B8C;
+}
+
+.mode-dark .button-light {
+  background: #C9C2E3;
+  color: #0E0B1D;
+}
+
+.mode-dark :is(.icon-button, .theme-toggle, .button-outline, .button-quiet, .answer-option, .count-options button, .form-label input, .form-label select, .form-label textarea, .filters select, .student-actions button, .text-answer-entry input, .cbt-option-item, .cbt-tita-input, .cbt-sec-tab, .settings-tab-btn) {
+  background-color: #3A3A52;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark :is(.answer-option:not(:disabled):hover, .count-options button.count-selected, .student-subject-option:hover, .student-chapter-option:hover, .student-subject-option.selected, .student-chapter-option.selected, .subject-admin-selected, .question-report-list-item:hover, .question-report-list-item.report-selected, .cbt-option-item:hover, .cbt-option-item.selected, .cbt-sec-tab.active) {
+  background-color: rgba(139, 124, 199, 0.2);
+  border-color: #8B7CC7;
+  color: #C9C2E3;
+}
+
+.mode-dark .answer-letter {
+  background: #3A3A52;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .progress-track,
+.mode-dark .progress-line,
+.mode-dark .quiz-progress,
+.mode-dark .result-meter > div {
+  background: #3A3A52;
+  border-color: #3A3A52;
+}
+
+.mode-dark .progress-line span,
+.mode-dark .progress-track span,
+.mode-dark .result-meter span {
+  background: linear-gradient(90deg, #5A3B8C, #8B7CC7);
+}
+
+.mode-dark .quiz-progress b,
+.mode-dark .eyebrow,
+.mode-dark .result-meter b,
+.mode-dark .section-progress b,
+.mode-dark .text-button {
+  color: #8B7CC7;
+}
+
+.mode-dark .exam-card,
+.mode-dark .exam-blue .exam-card-icon,
+.mode-dark .exam-green .exam-card-icon,
+.mode-dark .exam-orange .exam-card-icon,
+.mode-dark .exam-card-shape,
+.mode-dark .exam-blue .exam-card-shape,
+.mode-dark .exam-green .exam-card-shape,
+.mode-dark .exam-orange .exam-card-shape {
+  background-color: #2A1E4D;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .exam-card-icon,
+.mode-dark .section-icon-0,
+.mode-dark .section-icon-1,
+.mode-dark .section-icon-2,
+.mode-dark .section-icon-3,
+.mode-dark .chapter-icon-0,
+.mode-dark .chapter-icon-1,
+.mode-dark .chapter-icon-2,
+.mode-dark .chapter-icon-3,
+.mode-dark .account-choice-icon,
+.mode-dark .login-form-icon,
+.mode-dark .modal-emblem {
+  background: rgba(139, 124, 199, 0.18);
+  color: #C9C2E3;
+}
+
+.mode-dark .exam-card p,
+.mode-dark .exam-card-bottom,
+.mode-dark .exam-card-icon,
+.mode-dark .exam-card .card-arrow {
+  color: #C9C2E3;
+}
+
+.mode-dark .account-choice-link {
+  color: #C9C2E3;
+}
+
+.mode-dark .admin-choice {
+  border-top-color: #8B7CC7;
+}
+
+.mode-dark .admin-choice .account-choice-icon,
+.mode-dark .login-form-admin {
+  background: rgba(139, 124, 199, 0.18);
+  color: #C9C2E3;
+}
+
+.mode-dark .admin-choice .account-choice-link {
+  color: #C9C2E3;
+}
+
+.mode-dark .brand-mark {
+  background: #5A3B8C;
+  color: #C9C2E3;
+  box-shadow: 0 5px 16px rgba(90, 59, 140, 0.35);
+}
+
+.mode-dark .brand b span {
+  color: #8B7CC7;
+}
+
+.mode-dark .user-avatar,
+.mode-dark .nav-count {
+  background: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .admin-welcome,
+.mode-dark .notice {
+  background: rgba(139, 124, 199, 0.16);
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .table-wrap th,
+.mode-dark .keys-table th,
+.mode-dark .cbt-summary-table th {
+  background: #3A3A52;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .table-wrap td,
+.mode-dark .keys-table td,
+.mode-dark .math-table td,
+.mode-dark .math-table th,
+.mode-dark .math-table-container,
+.mode-dark .review-row,
+.mode-dark .student-attempt-question,
+.mode-dark .cbt-q-header,
+.mode-dark .cbt-summary-table-wrap,
+.mode-dark .settings-tabs-bar {
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .table-wrap td b,
+.mode-dark .review-row h3,
+.mode-dark .wrong-row h3,
+.mode-dark .math-table th {
+  color: #C9C2E3;
+}
+
+.mode-dark .modal-backdrop {
+  background: rgba(7, 4, 18, 0.78);
+}
+
+.mode-dark .toast,
+.mode-dark .notification,
+.mode-dark .import-submit-bar {
+  background: #2A1E4D;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .cbt-container {
+  background: #0E0B1D;
+  color: #C9C2E3;
+}
+
+.mode-dark .cbt-header,
+.mode-dark .cbt-section-tabs,
+.mode-dark .cbt-palette-footer,
+.mode-dark .cbt-palette-legend,
+.mode-dark .cbt-time-badge,
+.mode-dark .cbt-q-type-badge {
+  background: #2A1E4D;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .cbt-timer,
+.mode-dark .cbt-palette-body,
+.mode-dark .cbt-palette-legend,
+.mode-dark .cbt-sec-tab,
+.mode-dark .cbt-time-badge {
+  background-color: #3A3A52;
+}
+
+.mode-dark .cbt-timer-val,
+.mode-dark .cbt-logo-badge,
+.mode-dark .cbt-sec-tab.active,
+.mode-dark .cbt-pal-marked_for_review,
+.mode-dark .cbt-b-marked {
+  color: #C9C2E3;
+}
+
+.mode-dark .cbt-sec-tab.active,
+.mode-dark .cbt-pal-marked_for_review,
+.mode-dark .cbt-b-marked,
+.mode-dark .cbt-p-marked_for_review {
+  background: #5A3B8C !important;
+  border-color: #8B7CC7 !important;
+}
+
+.mode-dark .cbt-option-item.selected,
+.mode-dark .cbt-btn-save-next,
+.mode-dark .cbt-btn-submit,
+.mode-dark .cbt-btn-submit-palette,
+.mode-dark .cbt-btn-confirm-submit,
+.mode-dark .past-paper-cbt-btn {
+  background: #5A3B8C !important;
+  border-color: #8B7CC7 !important;
+  color: #FFFFFF !important;
+}
+
+.mode-dark .settings-logo-preview,
+.mode-dark .graph-lightbox-body {
+  background: #3A3A52;
+  border-color: #3A3A52;
+}
+
+.mode-dark .pdf-snipper-header,
+.mode-dark .pdf-snipper-toolbar,
+.mode-dark .pdf-snipper-footer,
+.mode-dark .pdf-snipper-tabs,
+.mode-dark .upload-dropzone {
+  background: #3A3A52;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark .pdf-snipper-modal :is(.snipper-tab.active, .pdf-snipper-close) {
+  background: #2A1E4D;
+  color: #C9C2E3;
+}
+
+.mode-dark :is(.header-search, .search-box, .paper-archive-stats, .quiz-summary, .visibility-list > label, .classification-review .classification-question, .paper-link-preview, .paper-link-list > label, .import-math-preview, .math-preview, .editor-option-previews > div, .pdf-drop-zone, .import-progress, .import-summary-grid span) {
+  background: #3A3A52;
+  border-color: #3A3A52;
+  color: #C9C2E3;
+}
+
+.mode-dark :is(.header-search input, .search-box input, .form-label input, .form-label select, .form-label textarea, .filters select, .text-answer-entry input, .import-meta-grid input, .import-meta-grid select, .import-bottom-grid select, .import-bottom-grid textarea, .import-option-grid textarea, .import-field-label textarea) {
+  background-color: #3A3A52;
+  border-color: #3A3A52;
+  color: #F4F0FF;
+}
+
+.mode-dark :is(input, textarea, select)::placeholder {
+  color: #C9C2E3;
+}
+
+.mode-dark :is(button, a, input, select, textarea) {
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.mode-dark :is(button, input, select, textarea):focus-visible {
+  outline-color: rgba(139, 124, 199, 0.65);
+}
+
+.mode-dark ::selection {
+  background: rgba(139, 124, 199, 0.4);
+  color: #FFFFFF;
+}
+
+@media (max-width: 650px) {
+  .mode-dark .topbar {
+    background: rgba(14, 11, 29, 0.97);
+  }
+}

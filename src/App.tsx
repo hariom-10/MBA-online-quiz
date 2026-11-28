@@ -355,7 +355,7 @@ export default function App() {
   const [settings, setSettings] = useState<SiteSettings>(() => readLocal("mba-settings", defaultSettings));
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => readLocal("mba-dark-mode", false));
+  const [darkMode, setDarkMode] = useState(() => readLocal("mba-dark-mode-v2", true));
   const [selectedExam, setSelectedExam] = useState<string | null>(null);
   const [selectedPlatformExam, setSelectedPlatformExam] = useState<PlatformExam | null>(null);
   const [view, setView] = useState<View>(() => profile?.role === "admin" ? "admin" : "dashboard");
@@ -836,7 +836,7 @@ export default function App() {
   }, [isAdmin, view, selectedExam, extractedPapers, sections, chapters]);
 
   useEffect(() => {
-    localStorage.setItem("mba-dark-mode", JSON.stringify(darkMode));
+    localStorage.setItem("mba-dark-mode-v2", JSON.stringify(darkMode));
   }, [darkMode]);
 
   const activeExam = exams.find((exam) => exam.id === selectedExam);
