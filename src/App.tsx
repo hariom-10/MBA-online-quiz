@@ -443,14 +443,41 @@ export default function App() {
     setCategoriesError("");
     fetch(endpoint, { credentials: "same-origin" })
       .then(async (response) => {
+        if (!response.ok) {
+          if (response.status === 503) {
+            // API failed (e.g., missing admin credentials); try direct Firestore read
+            if (firestore) {
+              try {
+                const catSnap = await getDocs(collection(firestore, "examCategories"));
+                const categories = catSnap.docs
+                  .map((document) => ({ id: document.id, ...document.data() } as ExamCategory))
+                  .filter((category) => category.active === true)
+                  .sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0) || a.name.localeCompare(b.name));
+                if (active) {
+                  setExamCategories(categories);
+                  setCategoriesLoading(false);
+                }
+                return;
+              } catch (e) {
+                console.warn("[categories] Firestore fallback read failed:", e);
+              }
+            }
+            // If Firestore fallback also fails or firestore not configured, show error
+            const result = await response.json() as { error?: string };
+            throw new Error(result.error || "Could not load exam categories.");
+          }
+          const result = await response.json() as { error?: string };
+          throw new Error(result.error || "Could not load exam categories.");
+        }
         const result = await response.json() as { categories?: ExamCategory[]; error?: string };
-        if (!response.ok) throw new Error(result.error || "Could not load exam categories.");
         if (!Array.isArray(result.categories)) throw new Error("The category service returned invalid data.");
         fetchedCategories = result.categories;
         if (active) setExamCategories(result.categories);
       })
       .catch((reason: unknown) => {
-        if (active && !receivedLiveCategories) setCategoriesError(reason instanceof Error ? reason.message : "Could not load exam categories.");
+        if (active && !receivedLiveCategories) {
+          setCategoriesError(reason instanceof Error ? reason.message : "Could not load exam categories.");
+        }
       })
       .finally(() => {
         if (active) setCategoriesLoading(false);
