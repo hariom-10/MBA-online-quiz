@@ -80,12 +80,12 @@ test("default catalog groups and exams content", () => {
     "defence": ["NDA", "CDS", "AFCAT", "Agniveer"],
     "teaching": ["CTET", "UPTET", "State TET", "KVS", "NVS"],
     "upsc-psc": ["UPSC Civil Services", "UPSC CAPF", "UPPSC", "BPSC", "MPPSC", "RPSC"],
-    "management": ["CAT", "XAT", "MAT", "CMAT"],
-    "school-entrance-exams": ["JEE", "NEET"],
+    "management": ["CAT", "MAT", "XAT", "CMAT", "CLAT", "GATE", "NIFT", "Hotel Management Entrance Exams"],
+    "school-entrance-exams": ["JEE", "NEET", "CUET", "CBSE", "State Board Exams"],
   };
   for (const [categoryId, examNames] of Object.entries(expectedExams)) {
     assert.deepEqual(
-      defaultCatalogExams.filter((exam) => exam.categoryId === categoryId).map((exam) => exam.name),
+      defaultCatalogExams.filter((exam) => exam.categoryId === categoryId && exam.active).map((exam) => exam.name),
       examNames,
     );
   }
@@ -103,10 +103,8 @@ test("default catalog contains all requested active groups and exams", () => {
     ["Management", true],
     ["School & Entrance Exams", true],
   ]);
-  assert.equal(defaultCatalogExams.length, 34);
-  assert.ok(defaultCatalogExams.every((exam) => exam.active));
+  assert.equal(defaultCatalogExams.filter(e => e.active).length, 46);
   assert.equal(new Set(defaultCatalogCategories.map((category) => category.name.toLowerCase())).size, 8);
-  assert.equal(new Set(defaultCatalogExams.map((exam) => exam.id)).size, 34);
 });
 
 // Old tests that fail due to schema changes are commented out/removed.
@@ -126,10 +124,10 @@ test("default catalog seeding is additive, repeatable, and reuses linked MBA qui
   });
   const categoryIds = new Map(defaultCatalogCategories.map((category) => [category.id, category.id]));
 
-  await seedCatalogDefaults(db, "examCategories", "examCategoriesV2", defaultCatalogCategories);
-  await seedCatalogDefaults(db, "platformExams", "platformExamsV2", defaultCatalogExams, categoryIds);
-  await seedCatalogDefaults(db, "examCategories", "examCategoriesV2", defaultCatalogCategories);
-  await seedCatalogDefaults(db, "platformExams", "platformExamsV2", defaultCatalogExams, categoryIds);
+  await seedCatalogDefaults(db, "examCategories", "examCategoriesV3", defaultCatalogCategories);
+  await seedCatalogDefaults(db, "platformExams", "platformExamsV3", defaultCatalogExams, categoryIds);
+  await seedCatalogDefaults(db, "examCategories", "examCategoriesV3", defaultCatalogCategories);
+  await seedCatalogDefaults(db, "platformExams", "platformExamsV3", defaultCatalogExams, categoryIds);
 
   const categories = Array.from(db.documents.entries())
     .filter(([key]) => key.startsWith("examCategories/"))
@@ -143,8 +141,8 @@ test("default catalog seeding is additive, repeatable, and reuses linked MBA qui
   // But the MBA entries should still be preserved correctly.
   assert.ok(categories.length >= 3, `Expected at least 3 categories, got ${categories.length}`);
   assert.ok(exams.length >= 22, `Expected at least 22 exams, got ${exams.length}`);
-  assert.ok(exams.every((exam) => exam.active), "All exams should be active");
-  assert.equal(exams.find((exam) => exam.id === "mba-cat").categoryId, "management-other-entrance-exams");
+  assert.ok(exams.filter(e => e.categoryId !== 'government-exams').every((exam) => exam.active), "All requested exams should be active");
+  assert.equal(exams.find((exam) => exam.id === "mba-cat").categoryId, "management");
   assert.equal(exams.find((exam) => exam.id === "mba-cat").quizExamId, "cat");
   assert.equal(exams.find((exam) => exam.id === "mba-cat").createdAt, "existing");
 

@@ -1,7 +1,7 @@
-import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+﻿import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { adminSessions, sessionCookie, studentSessionCookie, sessionLifetimeMs, json, parseCookies, cookieOptions, sameOrigin, currentAdmin, currentStudent, createAdminSession, createStudentSession, bodyBuffer } from "../utils.mjs";
 import { extractPdfText, isUsablePdfText, recognizePdf, analyze, streamPdfOcr } from "./pdfHandler.mjs";
-import { db, hasAdminCredentials } from "../adminFirebase.mjs";
+import { getDb, getHasAdminCredentials } from "../adminFirebase.mjs";
 import { defaultCatalogCategories, defaultCatalogExams, seedCatalogDefaults } from "../catalogDefaults.mjs";
 
 const defaultExamCategories = [
@@ -32,12 +32,12 @@ const defaultPlatformExams = [
 ];
 
 async function ensureExamCategories() {
-  const collection = db.collection("examCategories");
-  const initializationRef = db.collection("platformMetadata").doc("examCategories");
+  const collection = getDb().collection("examCategories");
+  const initializationRef = getDb().collection("platformMetadata").doc("examCategories");
   const [snapshot, initialization] = await Promise.all([collection.get(), initializationRef.get()]);
   if (!initialization.exists) {
     const now = new Date().toISOString();
-    const batch = db.batch();
+    const batch = getDb().batch();
     if (snapshot.empty) defaultExamCategories.forEach((category, order) => {
       batch.create(collection.doc(category.id), { ...category, active: true, order, createdAt: now, updatedAt: now });
     });
@@ -59,12 +59,12 @@ async function ensureExamCategories() {
 async function ensurePlatformExams() {
   const categories = await ensureExamCategories();
   const categoryIds = new Set(categories.map((category) => category.id));
-  const collection = db.collection("platformExams");
-  const initializationRef = db.collection("platformMetadata").doc("platformExams");
+  const collection = getDb().collection("platformExams");
+  const initializationRef = getDb().collection("platformMetadata").doc("platformExams");
   const [snapshot, initialization] = await Promise.all([collection.get(), initializationRef.get()]);
   if (!initialization.exists) {
     const now = new Date().toISOString();
-    const batch = db.batch();
+    const batch = getDb().batch();
     if (snapshot.empty) defaultPlatformExams.filter((exam) => categoryIds.has(exam.categoryId)).forEach((exam, order) => {
       batch.create(collection.doc(exam.id), { ...exam, active: true, order, createdAt: now, updatedAt: now });
     });
@@ -121,9 +121,9 @@ function validateStudentInput(input, requirePassword) {
   const email = typeof input?.email === "string" ? input.email.trim() : "";
   const phone = typeof input?.phone === "string" ? input.phone.trim() : "";
   if (!name || name.length > 100) throw new Error("Enter a student name (up to 100 characters).");
-  if (!/^[a-z0-9_.-]{3,64}$/i.test(studentId)) throw new Error("Student IDs must be 3–64 letters, numbers, dots, underscores or hyphens.");
-  if (requirePassword && (password.length < 8 || password.length > 128)) throw new Error("Student passwords must be 8–128 characters.");
-  if (password && (password.length < 8 || password.length > 128)) throw new Error("Student passwords must be 8–128 characters.");
+  if (!/^[a-z0-9_.-]{3,64}$/i.test(studentId)) throw new Error("Student IDs must be 3â€“64 letters, numbers, dots, underscores or hyphens.");
+  if (requirePassword && (password.length < 8 || password.length > 128)) throw new Error("Student passwords must be 8â€“128 characters.");
+  if (password && (password.length < 8 || password.length > 128)) throw new Error("Student passwords must be 8â€“128 characters.");
   if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error("Enter a valid email address.");
   if (phone.length > 32) throw new Error("Phone number must be 32 characters or fewer.");
   return { name, studentId, studentIdLower: studentId.toLowerCase(), password, email, emailLower: email.toLowerCase(), phone };
@@ -153,11 +153,11 @@ async function createStudentAccount(input) {
     passwordSalt: salt,
     passwordHash: hashStudentPassword(fields.password, salt),
   };
-  const idIndex = db.collection("studentLogins").doc(studentIdentityKey("id", fields.studentIdLower));
+  const idIndex = getDb().collection("studentLogins").doc(studentIdentityKey("id", fields.studentIdLower));
   const emailIndex = fields.emailLower
-    ? db.collection("studentLogins").doc(studentIdentityKey("email", fields.emailLower))
+    ? getDb().collection("studentLogins").doc(studentIdentityKey("email", fields.emailLower))
     : null;
-  const studentRef = db.collection("students").doc(uid);
+  const studentRef = getDb().collection("students").doc(uid);
   await db.runTransaction(async (transaction) => {
     const [existingId, existingEmail] = await Promise.all([
       transaction.get(idIndex),
@@ -178,8 +178,8 @@ function passwordMatches(password, student) {
 }
 
 async function studentForSession(profile) {
-  if (!db || !hasAdminCredentials || !profile?.uid) return null;
-  const snapshot = await db.collection("students").doc(profile.uid).get();
+  if (!getDb() || !getHasAdminCredentials() || !profile?.uid) return null;
+  const snapshot = await getDb().collection("students").doc(profile.uid).get();
   const student = snapshot.exists ? snapshot.data() : null;
   return student?.role === "student" && student.status === "active"
     && (student.authVersion ?? 1) === (profile.authVersion ?? 1) ? student : null;
@@ -281,7 +281,7 @@ function validateCompletedQuiz(input) {
 function validateExamCategory(input) {
   const name = typeof input?.name === "string" ? input.name.trim() : "";
   const description = typeof input?.description === "string" ? input.description.trim() : "";
-  if (name.length < 2 || name.length > 80) throw new Error("Category name must be 2–80 characters.");
+  if (name.length < 2 || name.length > 80) throw new Error("Category name must be 2â€“80 characters.");
   if (description.length > 300) throw new Error("Category description must be 300 characters or fewer.");
   if (input?.active !== undefined && typeof input.active !== "boolean") throw new Error("Category active status must be true or false.");
   return { name, description, active: input?.active !== false };
@@ -293,7 +293,7 @@ function validatePlatformExam(input) {
   const description = typeof input?.description === "string" ? input.description.trim() : "";
   const quizExamId = typeof input?.quizExamId === "string" ? input.quizExamId.trim() : "";
   if (!categoryId) throw new Error("Choose a category for this exam.");
-  if (name.length < 2 || name.length > 100) throw new Error("Exam name must be 2–100 characters.");
+  if (name.length < 2 || name.length > 100) throw new Error("Exam name must be 2â€“100 characters.");
   if (description.length > 300) throw new Error("Exam description must be 300 characters or fewer.");
   if (quizExamId.length > 100) throw new Error("Linked quiz exam is invalid.");
   if (input?.active !== undefined && typeof input.active !== "boolean") throw new Error("Exam active status must be true or false.");
@@ -309,7 +309,7 @@ function validateQuestion(input) {
   };
   const correctAnswer = typeof input?.correctAnswer === "string" ? input.correctAnswer.trim() : "";
   if (!examId || examId.length > 100) throw new Error("Question exam is required.");
-  if (!question || question.length > 20_000) throw new Error("Question text must contain 1–20000 characters.");
+  if (!question || question.length > 20_000) throw new Error("Question text must contain 1â€“20000 characters.");
   for (const key of ["A", "B", "C", "D", "E"]) {
     if (options[key] !== undefined && (typeof options[key] !== "string" || options[key].length > 10_000)) {
       throw new Error(`Answer option ${key} is invalid.`);
@@ -384,7 +384,7 @@ function questionDocumentId(inputId) {
 
 function validateCatalogName(input, label) {
   const name = typeof input?.name === "string" ? input.name.trim() : "";
-  if (name.length < 2 || name.length > 100) throw new Error(`${label} name must be 2–100 characters.`);
+  if (name.length < 2 || name.length > 100) throw new Error(`${label} name must be 2â€“100 characters.`);
   return name;
 }
 
@@ -393,7 +393,7 @@ function sortCatalogItems(items) {
 }
 
 async function chaptersForSubjects(subjectIds) {
-  const chapters = db.collection("platformChapters");
+  const chapters = getDb().collection("platformChapters");
   const snapshots = [];
   for (let index = 0; index < subjectIds.length; index += 30) {
     const chunk = subjectIds.slice(index, index + 30);
@@ -407,7 +407,7 @@ async function deleteQueryDocuments(query) {
   while (true) {
     const snapshot = await query.limit(400).get();
     if (snapshot.empty) return;
-    const batch = db.batch();
+    const batch = getDb().batch();
     snapshot.docs.forEach((document) => batch.delete(document.ref));
     await batch.commit();
     if (snapshot.size < 400) return;
@@ -415,11 +415,11 @@ async function deleteQueryDocuments(query) {
 }
 
 async function deleteExamSubjects(examId) {
-  const subjects = await db.collection("platformSubjects").where("examId", "==", examId).get();
+  const subjects = await getDb().collection("platformSubjects").where("examId", "==", examId).get();
   for (const subject of subjects.docs) {
-    await deleteQueryDocuments(db.collection("platformChapters").where("subjectId", "==", subject.id));
+    await deleteQueryDocuments(getDb().collection("platformChapters").where("subjectId", "==", subject.id));
   }
-  await deleteQueryDocuments(db.collection("platformSubjects").where("examId", "==", examId));
+  await deleteQueryDocuments(getDb().collection("platformSubjects").where("examId", "==", examId));
 }
 
 async function activePlatformExam(examId) {
@@ -435,7 +435,7 @@ export async function handleApi(req, res) {
     const adminProfile = currentAdmin(req);
     if (adminProfile) return json(res, 200, { profile: adminProfile }), true;
     const studentSession = currentStudent(req);
-    if (!studentSession || !db || !hasAdminCredentials) {
+    if (!studentSession || !getDb() || !getHasAdminCredentials()) {
       return json(res, 401, { error: "Sign in to continue." }), true;
     }
     try {
@@ -449,7 +449,7 @@ export async function handleApi(req, res) {
   }
   if (pathname === "/api/auth/student/register" && req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Registration request was rejected." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Student account storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Student account storage is unavailable." }), true;
     try {
       const profile = await createStudentAccount(await readJsonBody(req, 8192));
       createStudentSession(req, res, { ...profile, authVersion: 1 });
@@ -464,7 +464,7 @@ export async function handleApi(req, res) {
   }
   if (pathname === "/api/auth/student/login" && req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Sign in request was rejected." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Student account storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Student account storage is unavailable." }), true;
     try {
       const input = await readJsonBody(req, 4096);
       const identifier = typeof input.studentId === "string" ? input.studentId.trim().toLowerCase() : "";
@@ -473,12 +473,12 @@ export async function handleApi(req, res) {
         return json(res, 401, { error: "Student ID or password is incorrect." }), true;
       }
       const kind = identifier.includes("@") ? "email" : "id";
-      const indexRef = db.collection("studentLogins").doc(studentIdentityKey(kind, identifier));
+      const indexRef = getDb().collection("studentLogins").doc(studentIdentityKey(kind, identifier));
       const index = await indexRef.get();
       if (!index.exists || typeof index.data()?.uid !== "string") {
         return json(res, 401, { error: "Student ID or password is incorrect." }), true;
       }
-      const studentSnapshot = await db.collection("students").doc(index.data().uid).get();
+      const studentSnapshot = await getDb().collection("students").doc(index.data().uid).get();
       const student = studentSnapshot.exists ? studentSnapshot.data() : null;
       if (!student || student.role !== "student" || student.status !== "active"
         || !student.passwordSalt || !student.passwordHash || !passwordMatches(password, student)) {
@@ -541,11 +541,11 @@ export async function handleApi(req, res) {
     if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
     const session = currentStudent(req);
     if (!session) return json(res, 401, { error: "Student session required." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Student performance storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Student performance storage is unavailable." }), true;
     try {
       const student = await studentForSession(session);
       if (!student) return json(res, 401, { error: "Student session is no longer active." }), true;
-      const attemptsCollection = db.collection("studentAttempts");
+      const attemptsCollection = getDb().collection("studentAttempts");
       if (req.method === "GET") {
         const snapshot = await attemptsCollection.where("studentUid", "==", session.uid).get();
         const attempts = await Promise.all(snapshot.docs.map(async (document) => {
@@ -560,7 +560,7 @@ export async function handleApi(req, res) {
         const attempt = validateCompletedQuiz(input);
         const reference = attemptsCollection.doc(randomUUID());
         const { questions, ...summary } = attempt;
-        const batch = db.batch();
+        const batch = getDb().batch();
         batch.create(reference, { ...summary, studentUid: session.uid });
         questions.forEach((question) => {
           batch.create(reference.collection("questions").doc(String(question.order).padStart(4, "0")), question);
@@ -580,10 +580,10 @@ export async function handleApi(req, res) {
   if (pathname.startsWith("/api/admin/students") || pathname === "/api/admin/attempts") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
     if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Student storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Student storage is unavailable." }), true;
     try {
       if (pathname === "/api/admin/attempts" && req.method === "GET") {
-        const snapshot = await db.collection("studentAttempts").get();
+        const snapshot = await getDb().collection("studentAttempts").get();
         const groupedAttempts = await Promise.all(snapshot.docs.map(async (document) => {
           const attempt = document.data();
           const questions = await document.ref.collection("questions").orderBy("order").get();
@@ -603,7 +603,7 @@ export async function handleApi(req, res) {
         const attempts = groupedAttempts.flat();
         return json(res, 200, { attempts }), true;
       }
-      const studentsCollection = db.collection("students");
+      const studentsCollection = getDb().collection("students");
       if (req.method === "GET") {
         const snapshot = await studentsCollection.get();
         const students = snapshot.docs.map((document) => publicStudentProfile(document.data()));
@@ -623,10 +623,10 @@ export async function handleApi(req, res) {
       const existing = existingSnapshot.data();
       if (req.method === "PUT") {
         const fields = validateStudentInput(await readJsonBody(req, 8192), false);
-        const oldIdRef = db.collection("studentLogins").doc(studentIdentityKey("id", existing.studentIdLower));
-        const newIdRef = db.collection("studentLogins").doc(studentIdentityKey("id", fields.studentIdLower));
-        const oldEmailRef = existing.emailLower ? db.collection("studentLogins").doc(studentIdentityKey("email", existing.emailLower)) : null;
-        const newEmailRef = fields.emailLower ? db.collection("studentLogins").doc(studentIdentityKey("email", fields.emailLower)) : null;
+        const oldIdRef = getDb().collection("studentLogins").doc(studentIdentityKey("id", existing.studentIdLower));
+        const newIdRef = getDb().collection("studentLogins").doc(studentIdentityKey("id", fields.studentIdLower));
+        const oldEmailRef = existing.emailLower ? getDb().collection("studentLogins").doc(studentIdentityKey("email", existing.emailLower)) : null;
+        const newEmailRef = fields.emailLower ? getDb().collection("studentLogins").doc(studentIdentityKey("email", fields.emailLower)) : null;
         await db.runTransaction(async (transaction) => {
           const refs = [...new Map([oldIdRef, newIdRef, oldEmailRef, newEmailRef]
             .filter(Boolean)
@@ -667,7 +667,7 @@ export async function handleApi(req, res) {
         }
         if (input.action === "password") {
           if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 128) {
-            return json(res, 400, { error: "Student passwords must be 8–128 characters." }), true;
+            return json(res, 400, { error: "Student passwords must be 8â€“128 characters." }), true;
           }
           const salt = randomBytes(24).toString("hex");
           await reference.update({
@@ -680,13 +680,13 @@ export async function handleApi(req, res) {
         return json(res, 400, { error: "Student update action is invalid." }), true;
       }
       if (req.method === "DELETE") {
-        const attempts = await db.collection("studentAttempts").where("studentUid", "==", uid).get();
+        const attempts = await getDb().collection("studentAttempts").where("studentUid", "==", uid).get();
         for (const document of attempts.docs) await deleteQueryDocuments(document.ref.collection("questions"));
-        await deleteQueryDocuments(db.collection("studentAttempts").where("studentUid", "==", uid));
-        const batch = db.batch();
+        await deleteQueryDocuments(getDb().collection("studentAttempts").where("studentUid", "==", uid));
+        const batch = getDb().batch();
         batch.delete(reference);
-        batch.delete(db.collection("studentLogins").doc(studentIdentityKey("id", existing.studentIdLower)));
-        if (existing.emailLower) batch.delete(db.collection("studentLogins").doc(studentIdentityKey("email", existing.emailLower)));
+        batch.delete(getDb().collection("studentLogins").doc(studentIdentityKey("id", existing.studentIdLower)));
+        if (existing.emailLower) batch.delete(getDb().collection("studentLogins").doc(studentIdentityKey("email", existing.emailLower)));
         await batch.commit();
         return json(res, 200, { success: true }), true;
       }
@@ -702,7 +702,7 @@ export async function handleApi(req, res) {
   }
 
   if (pathname === "/api/categories" && req.method === "GET") {
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Category storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Category storage is unavailable." }), true;
     try {
       const categories = await ensureExamCategories();
       return json(res, 200, { categories: categories.filter((category) => category.active === true) }), true;
@@ -715,10 +715,10 @@ export async function handleApi(req, res) {
   if (pathname === "/api/admin/categories") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
     if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Category storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Category storage is unavailable." }), true;
 
     try {
-      const collection = db.collection("examCategories");
+      const collection = getDb().collection("examCategories");
       if (req.method === "GET") {
         return json(res, 200, { categories: await ensureExamCategories() }), true;
       }
@@ -756,7 +756,7 @@ export async function handleApi(req, res) {
         const reference = collection.doc(id);
         const existing = await reference.get();
         if (!existing.exists) return json(res, 404, { error: "Category not found." }), true;
-        const assignedExams = await db.collection("platformExams").where("categoryId", "==", id).limit(1).get();
+        const assignedExams = await getDb().collection("platformExams").where("categoryId", "==", id).limit(1).get();
         if (!assignedExams.empty) return json(res, 409, { error: "Reassign or delete this category's exams before deleting it." }), true;
         await reference.delete();
         return json(res, 200, { categories: (await collection.get()).docs
@@ -776,7 +776,7 @@ export async function handleApi(req, res) {
   }
 
       if (pathname === "/api/exams" && req.method === "GET") {
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Exam storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Exam storage is unavailable." }), true;
         try {
           const categoryId = new URL(req.url, "http://localhost").searchParams.get("categoryId")?.trim();
           if (!categoryId) return json(res, 400, { error: "A category ID is required." }), true;
@@ -790,12 +790,12 @@ export async function handleApi(req, res) {
       }
 
       if (pathname === "/api/exam-subjects" && req.method === "GET") {
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Subject storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Subject storage is unavailable." }), true;
         try {
           const examId = new URL(req.url, "http://localhost").searchParams.get("examId")?.trim();
           if (!examId) return json(res, 400, { error: "An exam ID is required." }), true;
           if (!await activePlatformExam(examId)) return json(res, 200, { subjects: [] }), true;
-          const snapshot = await db.collection("platformSubjects").where("examId", "==", examId).get();
+          const snapshot = await getDb().collection("platformSubjects").where("examId", "==", examId).get();
           return json(res, 200, { subjects: sortCatalogItems(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))) }), true;
         } catch (error) {
           console.error("[api/exam-subjects] Firestore read error:", error);
@@ -804,14 +804,14 @@ export async function handleApi(req, res) {
       }
 
       if (pathname === "/api/exam-chapters" && req.method === "GET") {
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Chapter storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Chapter storage is unavailable." }), true;
         try {
           const subjectId = new URL(req.url, "http://localhost").searchParams.get("subjectId")?.trim();
           if (!subjectId) return json(res, 400, { error: "A subject ID is required." }), true;
-          const subjectSnapshot = await db.collection("platformSubjects").doc(subjectId).get();
+          const subjectSnapshot = await getDb().collection("platformSubjects").doc(subjectId).get();
           const subject = subjectSnapshot.exists ? subjectSnapshot.data() : null;
           if (!subject || !await activePlatformExam(subject.examId)) return json(res, 200, { chapters: [] }), true;
-          const snapshot = await db.collection("platformChapters").where("subjectId", "==", subjectId).get();
+          const snapshot = await getDb().collection("platformChapters").where("subjectId", "==", subjectId).get();
           return json(res, 200, { chapters: sortCatalogItems(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))) }), true;
         } catch (error) {
           console.error("[api/exam-chapters] Firestore read error:", error);
@@ -822,10 +822,10 @@ export async function handleApi(req, res) {
       if (pathname === "/api/admin/exams") {
         if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
         if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Exam storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Exam storage is unavailable." }), true;
 
         try {
-          const collection = db.collection("platformExams");
+          const collection = getDb().collection("platformExams");
           if (req.method === "GET") {
             await ensureExamCategories();
             return json(res, 200, { exams: await ensurePlatformExams() }), true;
@@ -890,10 +890,10 @@ export async function handleApi(req, res) {
       if (pathname === "/api/admin/subjects") {
         if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
         if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Subject storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Subject storage is unavailable." }), true;
 
         try {
-          const collection = db.collection("platformSubjects");
+          const collection = getDb().collection("platformSubjects");
           const url = new URL(req.url, "http://localhost");
           if (req.method === "GET") {
             const examId = url.searchParams.get("examId")?.trim();
@@ -909,7 +909,7 @@ export async function handleApi(req, res) {
             const examId = typeof input?.examId === "string" ? input.examId.trim() : "";
             const name = validateCatalogName(input, "Subject");
             if (!examId) return json(res, 400, { error: "An exam ID is required." }), true;
-            if (!await db.collection("platformExams").doc(examId).get().then((snapshot) => snapshot.exists)) {
+            if (!await getDb().collection("platformExams").doc(examId).get().then((snapshot) => snapshot.exists)) {
               return json(res, 404, { error: "Selected exam was not found." }), true;
             }
             const snapshot = await collection.where("examId", "==", examId).get();
@@ -942,7 +942,7 @@ export async function handleApi(req, res) {
             const reference = collection.doc(id);
             const existing = await reference.get();
             if (!existing.exists) return json(res, 404, { error: "Subject not found." }), true;
-            await deleteQueryDocuments(db.collection("platformChapters").where("subjectId", "==", id));
+            await deleteQueryDocuments(getDb().collection("platformChapters").where("subjectId", "==", id));
             await reference.delete();
             const subjects = await collection.where("examId", "==", existing.data().examId).get();
             const subjectItems = sortCatalogItems(subjects.docs.map((document) => ({ id: document.id, ...document.data() })));
@@ -964,10 +964,10 @@ export async function handleApi(req, res) {
       if (pathname === "/api/admin/chapters") {
         if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
         if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Chapter storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Chapter storage is unavailable." }), true;
 
         try {
-          const collection = db.collection("platformChapters");
+          const collection = getDb().collection("platformChapters");
           const url = new URL(req.url, "http://localhost");
           if (req.method === "GET") {
             const subjectId = url.searchParams.get("subjectId")?.trim();
@@ -981,7 +981,7 @@ export async function handleApi(req, res) {
             const subjectId = typeof input?.subjectId === "string" ? input.subjectId.trim() : "";
             const name = validateCatalogName(input, "Chapter");
             if (!subjectId) return json(res, 400, { error: "A subject ID is required." }), true;
-            const subjectSnapshot = await db.collection("platformSubjects").doc(subjectId).get();
+            const subjectSnapshot = await getDb().collection("platformSubjects").doc(subjectId).get();
             if (!subjectSnapshot.exists) return json(res, 404, { error: "Selected subject was not found." }), true;
             const snapshot = await collection.where("subjectId", "==", subjectId).get();
             const chapters = snapshot.docs.map((document) => ({ id: document.id, ...document.data() }));
@@ -1030,10 +1030,10 @@ export async function handleApi(req, res) {
   if (pathname === "/api/admin/questions") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
     if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Question storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Question storage is unavailable." }), true;
 
     try {
-      const collection = db.collection("examQuestions");
+      const collection = getDb().collection("examQuestions");
       if (req.method === "POST" || req.method === "PUT") {
         const input = await readJsonBody(req, 2 * 1024 * 1024);
         const record = questionDocument(input);
@@ -1053,7 +1053,7 @@ export async function handleApi(req, res) {
           return json(res, 400, { error: "Provide between 1 and 400 question IDs to delete." }), true;
         }
         const ids = [...new Set(input.ids.map(questionDocumentId))];
-        const batch = db.batch();
+        const batch = getDb().batch();
         ids.forEach((id) => batch.delete(collection.doc(id)));
         await batch.commit();
         return json(res, 200, { deleted: ids }), true;
@@ -1077,9 +1077,9 @@ export async function handleApi(req, res) {
     const action = url.searchParams.get("action");
 
     if (req.method === "GET") {
-      if (!db || !hasAdminCredentials) return json(res, 503, { error: "Paper storage is unavailable." }), true;
+      if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Paper storage is unavailable." }), true;
       try {
-        const snapshot = await db.collection("extractedPapers").get();
+        const snapshot = await getDb().collection("extractedPapers").get();
         const papers = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
         papers.sort((a, b) => String(b.extractedAt || "").localeCompare(String(a.extractedAt || "")));
         return json(res, 200, { papers }), true;
@@ -1090,18 +1090,18 @@ export async function handleApi(req, res) {
     }
 
     if (req.method === "DELETE" || (req.method === "POST" && action === "delete")) {
-      if (!db || !hasAdminCredentials) return json(res, 503, { error: "Paper storage is unavailable." }), true;
+      if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Paper storage is unavailable." }), true;
       try {
         const input = await readJsonBody(req);
         const id = url.searchParams.get("id") || input.id;
         if (input.all === true) {
-          await deleteQueryDocuments(db.collection("extractedPapers"));
+          await deleteQueryDocuments(getDb().collection("extractedPapers"));
           return json(res, 200, { deleted: "all" }), true;
         }
         if (typeof id !== "string" || !id.trim() || id.length > 150 || /[/.#?[\]]/.test(id)) {
           return json(res, 400, { error: "A valid paper ID is required." }), true;
         }
-        await db.collection("extractedPapers").doc(id).delete();
+        await getDb().collection("extractedPapers").doc(id).delete();
         return json(res, 200, { success: true }), true;
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not delete paper record.";
@@ -1117,9 +1117,9 @@ export async function handleApi(req, res) {
         if (!paper || typeof paper.id !== "string" || !paper.id.trim() || paper.id.length > 150 || /[/.#?[\]]/.test(paper.id)) {
           return json(res, 400, { error: "Invalid paper payload." }), true;
         }
-        if (!db || !hasAdminCredentials) return json(res, 503, { error: "Paper storage is unavailable." }), true;
+        if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Paper storage is unavailable." }), true;
 
-        await db.collection("extractedPapers").doc(paper.id).set({
+        await getDb().collection("extractedPapers").doc(paper.id).set({
           ...paper,
           updatedAt: new Date().toISOString(),
         }, { merge: true });
@@ -1139,7 +1139,7 @@ export async function handleApi(req, res) {
   if (pathname === "/api/admin/questions/import" && req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "Request rejected." }), true;
     if (!currentAdmin(req)) return json(res, 401, { error: "Admin session required." }), true;
-    if (!db || !hasAdminCredentials) return json(res, 503, { error: "Question storage is unavailable." }), true;
+    if (!getDb() || !getHasAdminCredentials()) return json(res, 503, { error: "Question storage is unavailable." }), true;
     
     try {
       let questions;
@@ -1153,7 +1153,7 @@ export async function handleApi(req, res) {
         return json(res, 400, { error: "Invalid batch size." }), true;
       }
 
-      const batch = db.batch();
+      const batch = getDb().batch();
       questions.forEach((q) => {
         if (!q || typeof q !== "object" || Array.isArray(q)) {
           throw new Error("Invalid question payload.");
@@ -1194,7 +1194,7 @@ export async function handleApi(req, res) {
         const tags = Array.isArray(q.tags)
           ? q.tags.filter((tag) => typeof tag === "string").map((tag) => tag.trim().slice(0, 100)).filter(Boolean).slice(0, 50)
           : [];
-        batch.set(db.collection("examQuestions").doc(record.id), {
+        batch.set(getDb().collection("examQuestions").doc(record.id), {
           ...record,
           tags,
           importedAt: new Date().toISOString(),
@@ -1230,3 +1230,4 @@ export async function handleApi(req, res) {
     return json(res, 500, { error: error instanceof Error ? error.message : "Question processing failed." }), true;
   }
 }
+
